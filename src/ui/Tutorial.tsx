@@ -63,7 +63,7 @@ export function Tutorial({ onExit, onPlay }: { onExit: () => void; onPlay: () =>
     setS(next); setPick(null); go(step + 1)
   }
   return (
-    <main className="game learn" onPointerDown={wakeAudio}>
+    <main className="game learn ring" onPointerDown={wakeAudio}>
       <header className="bar"><button className="textlink" onClick={onExit}>Exit</button><p className="note">How to play</p><span className="round">{step + 1} of {STEPS.length}</span></header>
       <section className="lesson" aria-live="polite">
         <h2>{now.title}</h2><p>{now.text.replace('{tile}', themeById(theme).tiles[0].name)}</p>

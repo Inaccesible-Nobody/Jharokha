@@ -1,10 +1,26 @@
-import { colorAt, FLOOR, LAMP, PENALTIES, SIZE, type Player, type Settled } from '../game/engine'
+import { BONUS, colFor, colorAt, FLOOR, LAMP, PENALTIES, SIZE, type Player, type Settled, wallBonus } from '../game/engine'
 
 export const Tile = ({ k, className = '', style, ...rest }: { k: number; className?: string } & React.HTMLAttributes<HTMLSpanElement>) =>
   <span className={`tile ${className}`} style={{ backgroundImage: `var(--tile-${k})`, ...style }} {...rest} />
 
 /** First-player marker: the same gold sun in every tile style. */
 export const Sun = () => <span className="tile sun" role="img" aria-label="Sun tile: plays first next round" />
+
+/** End-of-game bonuses, lit once this wall has earned them. */
+function Bonuses({ wall }: { wall: boolean[][] }) {
+  const won = wallBonus(wall)
+  const items = [
+    { points: BONUS.row, got: won.rows, label: 'full row', on: (r: number) => r === 2 },
+    { points: BONUS.column, got: won.columns, label: 'full column', on: (_: number, c: number) => c === 2 },
+    { points: BONUS.motif, got: won.motifs, label: 'motif with all five tiles set', on: (r: number, c: number) => colFor(r, 0) === c },
+  ]
+  return <ul className="bonuses" aria-label="Bonus points at the end of the game">
+    {items.map((b) => <li key={b.label} className={b.got ? 'got' : ''} title={`${b.points} points for each ${b.label}`} aria-label={`${b.points} points for each ${b.label}${b.got ? `, ${b.got} earned` : ''}`}>
+      <svg viewBox="0 0 50 50" aria-hidden>{Array.from({ length: 25 }, (_, i) => <rect key={i} x={(i % 5) * 10 + 1} y={Math.floor(i / 5) * 10 + 1} width="8" height="8" rx="1.5" className={b.on(Math.floor(i / 5), i % 5) ? 'on' : ''} />)}</svg>
+      <b aria-hidden>+{b.points}</b>
+    </li>)}
+  </ul>
+}
 
 interface Props {
   player: Player
@@ -40,6 +56,7 @@ export function Board({ player: p, seat, settled, legal, onRow, mini }: Props) {
               {Array.from({ length: r + 1 }, (_, i) => <span key={i} className="niche" data-i={i}>{line && i < line.count && <Tile k={line.color} />}</span>)}
             </Row>
           })}
+          {!mini && <Bonuses wall={p.wall} />}
         </div>
       </div>
       <Row className={`rubble ${legal?.(FLOOR) ? 'ok' : ''}`} data-line={FLOOR}

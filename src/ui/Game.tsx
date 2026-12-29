@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { canPlace, COURTYARD, FLOOR, winners, type GameState, type Move } from '../game/engine'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { canPlace, COURTYARD, FLOOR, LAMP, winners, type GameState, type Move } from '../game/engine'
 import { themeById } from '../art/themes'
 import { prefs, usePrefs } from '../prefs'
 import { chime, clink, crack, fanfare, pick as pickSound, wakeAudio } from '../audio'
-import { Board } from './Board'
+import { Board, Sun } from './Board'
 import { Market, type Pick } from './Market'
 import { Face } from './Face'
 import { SoundToggles } from './Styles'
@@ -14,8 +14,13 @@ interface Props {
 }
 type Origins = { taken: DOMRect[]; rest: { k: number; box: DOMRect }[]; last: GameState['last'] } | null
 
+// Room for every player's board at full size; smaller screens show rivals in miniature.
+const roomy = matchMedia('(orientation: landscape) and (min-width: 900px) and (min-height: 561px)')
+const useRoomy = () => useSyncExternalStore((f) => { roomy.addEventListener('change', f); return () => roomy.removeEventListener('change', f) }, () => roomy.matches)
+
 export function Game({ state, me, onMove, onExit, onAgain, clock, error, leaveWarning }: Props) {
   const { theme } = usePrefs()
+  const wide = useRoomy()
   const [shown, setShown] = useState(state)
   const [pick, setPick] = useState<Pick | null>(null)
   const [sheet, setSheet] = useState<'menu' | number | null>(null)
@@ -122,15 +127,19 @@ export function Game({ state, me, onMove, onExit, onAgain, clock, error, leaveWa
     : `${s.players[s.turn].name} is choosing`
 
   return (
-    <main className="game" onPointerDown={wakeAudio}>
+    <main className={`game p${s.players.length} ${wide ? 'wide' : ''} ${wide && s.players.length > 2 ? '' : 'ring'}`} onPointerDown={wakeAudio}>
       <header className="bar">
         <button className="menubtn" onClick={() => setSheet('menu')} aria-label="Game menu"><svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" /></svg></button>
         <p className={`note ${mine ? 'yours' : ''}`} role="status">{note}</p>
         <span className="round">{lastRound ? 'Last round' : `Round ${s.round} of ${Math.max(5, s.round)}${s.round < 5 ? '+' : ''}`}</span>
       </header>
       <section className="rivals" aria-label="Rivals">
-        {s.players.map((p, i) => i !== me && (
-          <button key={i} className={`rival ${s.turn === i && s.phase === 'draft' ? 'active' : ''}`} onClick={() => setSheet(i)} aria-label={`${p.name}, ${p.score} points. View board`}>
+        {s.players.map((p, i) => i !== me && (wide
+          ? <article key={i} className={`seat ${s.turn === i && s.phase === 'draft' ? 'active' : ''}`} aria-label={`${p.name}'s board`}>
+            <div className="who"><Face botId={p.botId} name={p.name} /><b>{p.name}</b>{p.floor.includes(LAMP) && <Sun />}<strong key={p.score}>{p.score}</strong></div>
+            <Board player={p} seat={i} settled={settled?.[i]} />
+          </article>
+          : <button key={i} className={`rival ${s.turn === i && s.phase === 'draft' ? 'active' : ''}`} onClick={() => setSheet(i)} aria-label={`${p.name}, ${p.score} points. View board`}>
             <span className="who"><Face botId={p.botId} name={p.name} /><b>{p.name}</b><strong key={p.score}>{p.score}</strong></span>
             <Board player={p} seat={i} mini settled={settled?.[i]} />
           </button>
@@ -140,9 +149,9 @@ export function Game({ state, me, onMove, onExit, onAgain, clock, error, leaveWa
         <Market plates={s.plates} center={s.center} lamp={s.lampInCenter} names={names} pick={pick} canPick={mine}
           onPick={(p) => { pickSound(); setPick((x) => (x?.src === p.src && x.color === p.color ? null : p)) }} />
       </section>
-      <section className={`mine ${mine ? 'active' : ''}`} aria-label="Your board">
+      <section className={`mine seat ${mine ? 'active' : ''}`} aria-label="Your board">
         <div className="who"><Face name={player.name} botId={player.botId} /><b>{player.name}</b>
-          {s.nextFirst === me && !s.lampInCenter && <small>First next round</small>}
+          {player.floor.includes(LAMP) && <Sun />}
           {clock != null && <Clock ms={clock} version={state.version} />}
           <strong key={player.score}>{player.score}</strong></div>
         <Board player={player} seat={me} settled={settled?.[me]} legal={legal} onRow={(row) => pick && onMove({ ...pick, row })} />
@@ -150,7 +159,7 @@ export function Game({ state, me, onMove, onExit, onAgain, clock, error, leaveWa
       {error && <p className="toast" role="alert">{error}</p>}
       {sheet !== null && <Sheet onClose={() => setSheet(null)}>
         {sheet === 'menu' ? <>
-          <h2>Paused</h2><p className="hint">A game lasts at least 5 rounds. It ends after the round in which someone completes a row across their wall.</p><SoundToggles />
+          <h2>Paused</h2><p className="hint">A game lasts at least 5 rounds. It ends after the round in which someone completes a row across their wall.</p><p className="hint">Final bonuses: 2 points for each full row, 7 for each full column, and 10 for each motif with all five tiles set.</p><SoundToggles />
           <button className="primary" onClick={() => setSheet(null)}>Keep playing</button>
           <button className="secondary" onClick={onExit}>{leaveWarning ? 'Leave game' : 'Save and exit'}</button>
           {leaveWarning && <p className="hint">If you leave, a bot takes your seat and you can't return.</p>}

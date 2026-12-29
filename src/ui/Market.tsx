@@ -17,8 +17,11 @@ export function Market({ plates, center, lamp, names, pick, canPick, onPick }: P
       tabIndex={tiles.indexOf(k) === i ? 0 : -1}
       className={`pickable ${on ? 'on' : ''}`} onClick={() => onPick({ src, color: k })}><Tile k={k} /></button>
   })
+  // Rows the courtyard strip needs on upright screens, so the plates can make room.
+  const loose = center.length + (lamp ? 1 : 0)
+  const rows = Math.max(1, Math.ceil(loose / 11))
   return (
-    <div className={`market n${plates.length}`} style={{ '--n': plates.length } as CSSProperties}>
+    <div className={`market n${plates.length}`} style={{ '--n': plates.length, '--rows': rows } as CSSProperties}>
       {plates.map((tiles, i) => {
         const t = (i / plates.length) * Math.PI * 2 - Math.PI / 2
         return <div key={i} className={`plate ${tiles.length ? '' : 'bare'}`} style={{ '--cx': Math.cos(t).toFixed(4), '--cy': Math.sin(t).toFixed(4) } as CSSProperties}>
@@ -26,7 +29,7 @@ export function Market({ plates, center, lamp, names, pick, canPick, onPick }: P
           <div className="four">{group(i, tiles)}</div>
         </div>
       })}
-      <div className={`courtyard ${center.length > 12 ? 'busy' : ''}`} data-courtyard>
+      <div className={`courtyard ${center.length > 12 ? 'busy' : ''} ${loose > 9 ? 'snug' : ''}`} data-courtyard>
         {lamp && <Sun />}
         {group(COURTYARD, center)}
         {!center.length && !lamp && <span className="quiet">Courtyard</span>}

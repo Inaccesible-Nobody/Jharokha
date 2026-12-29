@@ -155,8 +155,8 @@ export function bench(k: Craft) {
   light(g, W, { height: map, metal: heights(metal[0]), bump: 0.0085, gloss: 0.13, alpha: (x, y) => mask[Math.min(H - 1, Math.round((y + 1) * H / 2)) * W + Math.min(W - 1, Math.round((x + 1) * W / 2))] }, H)
   // The plant stands behind the steps
   const [out, o] = make(W, H)
-  o.save(); o.translate(4.12 * U, top + 3 * STEP * U - 6); plant(o, 3.55 * U, k.bloom, 4); o.restore()
-  o.save(); o.translate(5.16 * U, top + 4 * STEP * U - 6); plant(o, 1.25 * U, k.bloom, 7); o.restore()
+  o.save(); o.translate(4.12 * U, top + 3 * STEP * U - 6); plant(o, 1.32 * U, k.bloom, 4); o.restore()
+  o.save(); o.translate(5.04 * U, top + 4 * STEP * U - 6); plant(o, 2.1 * U, k.bloom, 7); o.restore()
   gouache(out, { wobble: 4, pool: 0.5, patch: 0.42, grain: 0.08 })
   o.drawImage(c, 0, 0)
   return out
