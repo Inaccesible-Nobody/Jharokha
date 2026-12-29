@@ -16,7 +16,7 @@ function scene(): GameState {
 interface Step { title: string; text: string; want?: 'pick' | 'row'; ok?: (p: Pick | null, row?: number) => boolean; nudge?: string }
 const STEPS: Step[] = [
   { title: 'Your goal', text: 'Fill your palace wall with tiles and earn the most points. On the left is your wall. The rows to its right are your workbench, where tiles wait until a row is full.' },
-  { title: 'Take a set', text: 'On your turn, take every tile of one motif from a single plate. Tap a lotus on the first plate, which holds two of them.', want: 'pick', ok: (p) => p?.src === 0 && p.color === 0, nudge: 'Try a lotus on the first plate.' },
+  { title: 'Take a set', text: 'On your turn, take every tile of one motif from a single plate. The first plate holds two “{tile}” tiles. Tap one of them.', want: 'pick', ok: (p) => p?.src === 0 && p.color === 0, nudge: 'Tap one of the two matching tiles on the first plate.' },
   { title: 'Place the set', text: 'The whole set goes in one workbench row, and a row holds only one motif. Put your two tiles in the second row to fill it exactly.', want: 'row', ok: (_, r) => r === 1, nudge: 'The second row has exactly two spaces.' },
   { title: 'The courtyard', text: 'The tiles you left behind slid into the courtyard. Anyone can take a set from there. The first to do so also takes the sun tile: they start the next round, but the sun fills a rubble space.' },
   { title: 'Mind the rubble', text: "Tiles that don't fit fall into the rubble and cost points. Take the three matching tiles from the second plate and put them in the first row to see it happen.", want: 'pick', ok: (p) => p?.src === 1 && p.color === 1, nudge: 'Take the set of three from the second plate.' },
@@ -66,7 +66,7 @@ export function Tutorial({ onExit, onPlay }: { onExit: () => void; onPlay: () =>
     <main className="game learn" onPointerDown={wakeAudio}>
       <header className="bar"><button className="textlink" onClick={onExit}>Exit</button><p className="note">How to play</p><span className="round">{step + 1} of {STEPS.length}</span></header>
       <section className="lesson" aria-live="polite">
-        <h2>{now.title}</h2><p>{now.text}</p>
+        <h2>{now.title}</h2><p>{now.text.replace('{tile}', themeById(theme).tiles[0].name)}</p>
         {nudge && <p className="nudge">{nudge}</p>}
         <div className="steps">
           {step > 0 && !now.want && step < LAST && ![3, 6, 7].includes(step) && <button className="secondary" onClick={() => go(step - 1)}>Back</button>}
