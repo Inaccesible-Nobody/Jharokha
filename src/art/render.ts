@@ -4,7 +4,7 @@ import { paintLayer, type Layer } from './shapes'
 import { THEMES, type PlateSpec, type TileSpec } from './themes'
 
 // --- value noise -----------------------------------------------------------
-const hash = (x: number, y: number) => {
+export const hash = (x: number, y: number) => {
   let h = Math.imul(x, 374761393) + Math.imul(y, 668265263)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295
@@ -19,13 +19,13 @@ function noise(x: number, y: number, wrap = 1 << 20) {
   const a = hash(x0, y0), b = hash(x1, y0), c = hash(x0, y1), d = hash(x1, y1)
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
 }
-function fbm(x: number, y: number, oct: number, wrap = 1 << 20) {
+export function fbm(x: number, y: number, oct: number, wrap = 1 << 20) {
   let v = 0, amp = 0.5
   for (let i = 0; i < oct; i++) { v += amp * noise(x, y, wrap); x *= 2; y *= 2; wrap *= 2; amp *= 0.5 }
   return v
 }
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
-const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }
+export const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 
 function surface(size: number) {
@@ -34,17 +34,17 @@ function surface(size: number) {
   return { canvas, g: canvas.getContext('2d', { willReadFrequently: true })! }
 }
 
-function blur(src: Float32Array, size: number, r: number) {
-  const pass = (a: Float32Array, step: number, line: number) => {
+export function blurMap(src: Float32Array, w: number, h: number, r: number) {
+  const pass = (a: Float32Array, n: number, step: number, lines: number, jump: number) => {
     const out = new Float32Array(a.length)
-    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    for (let j = 0; j < lines; j++) for (let i = 0; i < n; i++) {
       let t = 0
-      for (let k = -r; k <= r; k++) t += a[j * line + clamp(i + k, 0, size - 1) * step]
-      out[j * line + i * step] = t / (r * 2 + 1)
+      for (let k = -r; k <= r; k++) t += a[j * jump + clamp(i + k, 0, n - 1) * step]
+      out[j * jump + i * step] = t / (r * 2 + 1)
     }
     return out
   }
-  return pass(pass(src, 1, size), size, 1)
+  return pass(pass(src, w, 1, h, w), h, w, w, 1)
 }
 
 /** Relief masks: how raised each pixel is, and how metallic. */
@@ -62,7 +62,7 @@ function relief(size: number, scale: number, layers: Layer[]) {
     return read()
   }
   return {
-    height: blur(draw((k) => (k.carve ? '#000' : k.metal ? '#fff' : '#a0a0a0')), size, Math.max(1, Math.round(size / 110))),
+    height: blurMap(draw((k) => (k.carve ? '#000' : k.metal ? '#fff' : '#a0a0a0')), size, size, Math.max(1, Math.round(size / 110))),
     metal: draw((k) => (k.metal ? '#fff' : '#000')),
   }
 }
@@ -70,20 +70,20 @@ function relief(size: number, scale: number, layers: Layer[]) {
 interface Lit { height: Float32Array; metal?: Float32Array; alpha: (x: number, y: number) => number; bump: number; gloss: number; glaze?: boolean }
 
 /** Lights a painted canvas from the upper left using its height map. */
-function light(g: CanvasRenderingContext2D, size: number, o: Lit) {
-  const img = g.getImageData(0, 0, size, size)
+export function light(g: CanvasRenderingContext2D, size: number, o: Lit, rows = size) {
+  const img = g.getImageData(0, 0, size, rows)
   const d = img.data, H = o.height
   const L = [-0.46, -0.58, 0.67], V = [-0.25, -0.32, 0.91]
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+  for (let y = 0; y < rows; y++) for (let x = 0; x < size; x++) {
     const i = y * size + x, p = i * 4
     const dx = (H[y * size + Math.min(size - 1, x + 1)] - H[y * size + Math.max(0, x - 1)]) * o.bump * size
-    const dy = (H[Math.min(size - 1, y + 1) * size + x] - H[Math.max(0, y - 1) * size + x]) * o.bump * size
+    const dy = (H[Math.min(rows - 1, y + 1) * size + x] - H[Math.max(0, y - 1) * size + x]) * o.bump * size
     const inv = 1 / Math.hypot(dx, dy, 1)
     const nx = -dx * inv, ny = -dy * inv
     const diff = Math.max(0, nx * L[0] + ny * L[1] + inv * L[2])
     const half = Math.max(0, nx * V[0] + ny * V[1] + inv * V[2])
     const m = o.metal?.[i] ?? 0
-    const u = x / size, v = y / size
+    const u = x / size, v = y / rows
     let spec = Math.pow(half, m > 0.4 ? 22 : 60) * (o.gloss + m * 0.5)
     // A soft window reflection sliding over the glaze.
     if (o.glaze) spec += smooth(0.16, 0, Math.abs(u + v * 0.55 - 0.42 + (nx + ny) * 0.25)) * 0.13 * (1 - v)
@@ -208,13 +208,48 @@ export function renderStone(kind: Stone, size = 384): HTMLCanvasElement {
   return canvas
 }
 
+/** The first-player marker: a gold sun on ivory marble, the same in every style. */
+const SUN: TileSpec = { name: 'Sun tile', base: '#f3ead6', key: '#d9a441', layers: [
+  { s: 'frame', c: '#d9a441', r: 0.88, w: 0.09, metal: true },
+  { s: 'tri', c: '#d9a441', n: 12, r: 0.62, l: 0.34, w: 0.15, metal: true },
+  { s: 'leaf', c: '#a3322c', n: 12, r: 0.57, l: 0.26, w: 0.09, a: 15 },
+  { s: 'round', c: '#d9a441', l: 0.86, w: 0.86, metal: true },
+  { s: 'ring', c: '#7d4a12', r: 0.35, w: 0.025 },
+  { s: 'petal', c: '#fff3d2', n: 8, r: 0.17, l: 0.27, w: 0.12 },
+  { s: 'round', c: '#a3322c', l: 0.13, w: 0.13 },
+  { s: 'round', c: '#a3322c', r: 0.24, l: 0.13, w: 0.13, a: 135, corners: true },
+] }
+
 /** Paints every texture once and saves it to public/art (development only). */
-export async function bake() {
+export async function bake(only?: 'tiles' | 'furniture') {
   const save = async (name: string, c: HTMLCanvasElement) => {
     const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/webp', 0.9))
     const res = await fetch(`/__art?name=${name}`, { method: 'POST', body: blob })
     if (!res.ok) throw new Error(`Could not save ${name}`)
   }
+  if (only === 'furniture') await save('sun', renderTile(SUN))
+  if (only !== 'tiles') {
+    const f = await import('./furniture')
+    for (const [id, k] of Object.entries(f.CRAFTS)) {
+      await save(`${id}-cloth`, f.cloth(k)); await save(`${id}-page`, f.folio(k, false)); await save(`${id}-wall`, f.wall(k))
+      await save(`${id}-bench`, f.bench(k)); await save(`${id}-basin`, f.basin(k)); await save(`${id}-marble`, f.folio(k, true))
+    }
+  }
+  const { BOTS } = await import('../game/bots')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { Portrait } = await import('../ui/Portrait')
+  const { gouache } = await import('./gouache')
+  for (const b of BOTS) {
+    const { canvas, g } = surface(224), img = new Image()
+    const svg = renderToStaticMarkup(Portrait({ botId: b.id })).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224"')
+    img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`
+    await img.decode()
+    g.drawImage(img, 0, 0, 224, 224)
+    gouache(canvas, { wobble: 2.6, pool: 0.75, patch: 0.45, grain: 0.1 })
+    await save(`face-${b.id}`, canvas)
+  }
+  if (only === 'furniture') return
+  await save('sun', renderTile(SUN))
   await save('sandstone', renderStone('sandstone'))
   await save('marble', renderStone('marble'))
   for (const t of THEMES) {

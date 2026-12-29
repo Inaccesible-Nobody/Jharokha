@@ -113,6 +113,8 @@ export function Game({ state, me, onMove, onExit, onAgain, clock, error, leaveWa
 
   const legal = pick && mine ? (row: number) => canPlace(player, pick.color, row) : undefined
   const settled = s.settled
+  // Someone has already filled the line that completes a row of their wall.
+  const lastRound = s.phase === 'over' || s.players.some((p) => p.wall.some((w, r) => w.filter(Boolean).length === 4 && p.lines[r]?.count === r + 1))
   const note = s.phase === 'tiling' ? 'Setting the finished rows'
     : finished ? 'The wall is complete'
     : settled && !pick ? roundNote(settled[me])
@@ -124,7 +126,7 @@ export function Game({ state, me, onMove, onExit, onAgain, clock, error, leaveWa
       <header className="bar">
         <button className="menubtn" onClick={() => setSheet('menu')} aria-label="Game menu"><svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" /></svg></button>
         <p className={`note ${mine ? 'yours' : ''}`} role="status">{note}</p>
-        <span className="round">Round {s.round}</span>
+        <span className="round">{lastRound ? 'Last round' : `Round ${s.round} of ${Math.max(5, s.round)}${s.round < 5 ? '+' : ''}`}</span>
       </header>
       <section className="rivals" aria-label="Rivals">
         {s.players.map((p, i) => i !== me && (
@@ -148,7 +150,7 @@ export function Game({ state, me, onMove, onExit, onAgain, clock, error, leaveWa
       {error && <p className="toast" role="alert">{error}</p>}
       {sheet !== null && <Sheet onClose={() => setSheet(null)}>
         {sheet === 'menu' ? <>
-          <h2>Paused</h2><SoundToggles />
+          <h2>Paused</h2><p className="hint">A game lasts at least 5 rounds. It ends after the round in which someone completes a row across their wall.</p><SoundToggles />
           <button className="primary" onClick={() => setSheet(null)}>Keep playing</button>
           <button className="secondary" onClick={onExit}>{leaveWarning ? 'Leave game' : 'Save and exit'}</button>
           {leaveWarning && <p className="hint">If you leave, a bot takes your seat and you can't return.</p>}

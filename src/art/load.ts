@@ -24,6 +24,7 @@ export async function applyTheme(theme: Theme) {
   const vars = [
     ...theme.tiles.map((_, i) => [`--tile-${i}`, tileUrl(theme, i)]),
     ...[0, 1, 2].map((i) => [`--plate-${i}`, plateUrl(theme, i)]),
+    ...['cloth', 'page', 'marble', 'wall', 'bench', 'basin'].map((n) => [`--${n === 'marble' ? 'pale' : n}`, `/art/${theme.id}-${n}.webp`]),
   ]
   await Promise.all(vars.map(([, url]) => fetchImage(url)))
   vars.forEach(([name, url]) => setVar(name, url))

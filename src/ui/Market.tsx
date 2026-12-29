@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { COURTYARD } from '../game/engine'
-import { Lamp, Tile } from './Board'
+import { Sun, Tile } from './Board'
 
 export interface Pick { src: number; color: number }
 interface Props {
@@ -27,7 +27,7 @@ export function Market({ plates, center, lamp, names, pick, canPick, onPick }: P
         </div>
       })}
       <div className={`courtyard ${center.length > 12 ? 'busy' : ''}`} data-courtyard>
-        {lamp && <Lamp />}
+        {lamp && <Sun />}
         {group(COURTYARD, center)}
         {!center.length && !lamp && <span className="quiet">Courtyard</span>}
       </div>

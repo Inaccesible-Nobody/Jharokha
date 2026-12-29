@@ -1,8 +1,13 @@
 import { archPath } from './arch'
+import { flower, plant, type Bloom } from './botany'
+import { gouache } from './gouache'
+
+const POPPY: Bloom = { petal: '#c8392f', tip: '#f3a27a', heart: '#e5b04c', leaf: '#4b8152', leaf2: '#7ba35e', ink: '#210a12', shape: 'cusp', n: 5 }
+const ROSE: Bloom = { ...POPPY, petal: '#e8a08e', tip: '#fbe3cf', shape: 'petal', n: 7 }
 
 /** Paints the lamplit courtyard that waits behind the curtains. */
 export function paintScene(canvas: HTMLCanvasElement, stone: HTMLImageElement) {
-  const dpr = Math.min(devicePixelRatio || 1, 1.75)
+  const dpr = Math.min(devicePixelRatio || 1, 1.25) // paint is soft; this is plenty
   const W = innerWidth, H = innerHeight
   canvas.width = W * dpr; canvas.height = H * dpr
   const g = canvas.getContext('2d')!
@@ -55,6 +60,20 @@ export function paintScene(canvas: HTMLCanvasElement, stone: HTMLImageElement) {
     g.fill(new Path2D(archPath(x, hb + U * 0.025, w, floor, hb + U * 0.06, 5)))
   }
 
+  // Cypresses and birds
+  for (const d of [-1, 1]) for (const [o, h] of [[0.2, 0.2], [0.265, 0.26]]) {
+    const x = cx + d * U * o
+    g.fillStyle = '#1d3a35'; g.beginPath(); g.moveTo(x, floor - U * h)
+    g.bezierCurveTo(x + U * 0.035, floor - U * h * 0.55, x + U * 0.034, floor, x, floor); g.bezierCurveTo(x - U * 0.034, floor, x - U * 0.035, floor - U * h * 0.55, x, floor - U * h); g.fill()
+    g.strokeStyle = 'rgba(130,160,110,.4)'; g.lineWidth = U * 0.0022
+    for (let i = 1; i < 9; i++) { const y = floor - U * h * (i / 10), w = U * 0.021 * Math.sin((1 - i / 11) * 2.2); g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x, y - U * 0.02, x + w, y); g.stroke() }
+  }
+  g.strokeStyle = '#1a1230'; g.lineWidth = U * 0.003; g.lineCap = 'round'
+  for (const [bx, by, r] of [[-0.12, 0.17, 1], [-0.085, 0.15, 0.7], [-0.15, 0.135, 0.8], [0.06, 0.13, 0.6]]) {
+    const x = cx + U * bx, y = H * 0.12 + U * by, w = U * 0.013 * r
+    g.beginPath(); g.moveTo(x - w, y - w * 0.4); g.quadraticCurveTo(x - w * 0.4, y - w * 0.7, x, y); g.quadraticCurveTo(x + w * 0.4, y - w * 0.7, x + w, y - w * 0.4); g.stroke()
+  }
+
   // Reflecting pool
   g.fillStyle = grad(floor, H, '#93545a', '#33284f', '#141a38')
   g.fillRect(0, floor, W, H - floor)
@@ -92,6 +111,14 @@ export function paintScene(canvas: HTMLCanvasElement, stone: HTMLImageElement) {
     g.lineWidth = U * 0.004; g.strokeStyle = 'rgba(80,24,20,.85)'; g.stroke(new Path2D(hole))
   }
 
+  // Painted flowers on the nearest arch, and plants at its feet
+  const nw = U * 0.84, reach = Math.min(W * 0.46, nw * 0.56)
+  for (const d of [-1, 1]) {
+    for (let i = 0; i < 6; i++) flower(g, cx + d * (nw / 2 + U * 0.03), H * 0.42 + i * U * 0.07, U * 0.014, i, i % 2 ? POPPY : ROSE)
+    g.save(); g.translate(cx + d * reach * 0.86, H * 0.985); g.scale(d, 1); plant(g, U * 0.27, POPPY, 4); g.restore()
+    g.save(); g.translate(cx + d * reach * 0.62, H * 0.995); g.scale(d, 1); plant(g, U * 0.17, ROSE, 8); g.restore()
+  }
+
   // Hanging lamps
   const lamp = (x: number, y: number, s: number) => {
     g.strokeStyle = 'rgba(30,14,10,.9)'; g.lineWidth = Math.max(1, s * 0.04)
@@ -121,4 +148,5 @@ export function paintScene(canvas: HTMLCanvasElement, stone: HTMLImageElement) {
   const vig = g.createRadialGradient(cx, H * 0.5, U * 0.2, cx, H * 0.5, Math.hypot(W, H) * 0.6)
   vig.addColorStop(0, 'rgba(10,4,16,0)'); vig.addColorStop(1, 'rgba(10,4,16,.72)')
   g.fillStyle = vig; g.fillRect(0, 0, W, H)
+  gouache(canvas, { wobble: 2.6 * dpr, pool: 0.5, patch: 0.4, grain: 0.07 })
 }

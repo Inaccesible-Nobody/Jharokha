@@ -19,6 +19,7 @@ export function Styles({ onBack }: { onBack: () => void }) {
   return (
     <Panel title="Tile styles and sound" onBack={onBack}>
       <SoundToggles />
+      <p className="hint">Each style brings its own music.</p>
       <ul className="styles">
         {THEMES.map((t) => {
           const open = isUnlocked(t.id, p)

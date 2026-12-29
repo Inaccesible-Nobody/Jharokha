@@ -18,12 +18,12 @@ const STEPS: Step[] = [
   { title: 'Your goal', text: 'Fill your palace wall with tiles and earn the most points. On the left is your wall. The rows to its right are your workbench, where tiles wait until a row is full.' },
   { title: 'Take a set', text: 'On your turn, take every tile of one motif from a single plate. Tap a lotus on the first plate, which holds two of them.', want: 'pick', ok: (p) => p?.src === 0 && p.color === 0, nudge: 'Try a lotus on the first plate.' },
   { title: 'Place the set', text: 'The whole set goes in one workbench row, and a row holds only one motif. Put your two tiles in the second row to fill it exactly.', want: 'row', ok: (_, r) => r === 1, nudge: 'The second row has exactly two spaces.' },
-  { title: 'The courtyard', text: 'The tiles you left behind slid into the courtyard. Anyone can take a set from there. The first to do so also takes the lamp: they start the next round, but the lamp fills a rubble space.' },
+  { title: 'The courtyard', text: 'The tiles you left behind slid into the courtyard. Anyone can take a set from there. The first to do so also takes the sun tile: they start the next round, but the sun fills a rubble space.' },
   { title: 'Mind the rubble', text: "Tiles that don't fit fall into the rubble and cost points. Take the three matching tiles from the second plate and put them in the first row to see it happen.", want: 'pick', ok: (p) => p?.src === 1 && p.color === 1, nudge: 'Take the set of three from the second plate.' },
   { title: 'Mind the rubble', text: 'Now choose the first row. It has room for only one.', want: 'row', ok: (_, r) => r === 0, nudge: 'Choose the first row for this example.' },
   { title: 'Mind the rubble', text: 'Two tiles broke, costing 1 point each at the end of the round. The more rubble you collect, the more each piece costs.' },
   { title: 'Setting the wall', text: 'When every tile is taken, each full row sends one tile to its matching place on the wall. A tile alone scores 1. If it touches others, it scores the length of each line it joins, across and down.' },
-  { title: 'Finishing', text: 'The game ends after the round in which someone completes a row across the wall. Bonuses: 2 points for each full row, 7 for each full column, and 10 for setting all five of one motif.' },
+  { title: 'Finishing', text: 'The game lasts at least five rounds, and ends after the round in which someone completes a row across the wall. Bonuses: 2 points for each full row, 7 for each full column, and 10 for setting all five of one motif.' },
 ]
 const LAST = STEPS.length - 1
 

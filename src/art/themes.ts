@@ -17,7 +17,7 @@ const GOLD = '#d9a441'
 export const THEMES: Theme[] = [
   {
     id: 'mughal', name: 'Mughal Garden', place: 'Agra and Fatehpur Sikri',
-    blurb: 'Palace flowers in inlaid stone colours.', unlock: 'Yours from the start',
+    blurb: 'Palace flowers in inlaid stone colours. Slow strings and tabla.', unlock: 'Yours from the start',
     plate: { base: '#efe7d8', vein: '#b9a88f', rim: '#e6dac3', ink: '#a3282d', ink2: '#1f6a4c', gold: GOLD },
     tiles: [
       { name: 'Indigo lotus', base: '#f1eadb', key: '#22348f', layers: [
@@ -59,7 +59,7 @@ export const THEMES: Theme[] = [
   },
   {
     id: 'jaipur', name: 'Jaipur Blue', place: 'Rajasthan',
-    blurb: 'Cobalt and turquoise on milky quartz glaze.', unlock: 'Finish 1 game',
+    blurb: 'Cobalt and turquoise on milky quartz glaze. Desert fiddle and clappers.', unlock: 'Finish 1 game',
     plate: { base: '#eef3f4', vein: '#cfe0e6', rim: '#1f4fa8', ink: '#1a449c', ink2: '#17a0a8', gold: '#e8b23a' },
     tiles: [
       { name: 'Cobalt vine', base: '#f2f6f6', key: '#1a3f9e', layers: [
@@ -96,7 +96,7 @@ export const THEMES: Theme[] = [
   },
   {
     id: 'kutch', name: 'Kutch Mirror', place: 'Gujarat',
-    blurb: 'Bright embroidery colours set with little mirrors.', unlock: 'Win a game',
+    blurb: 'Bright embroidery colours set with little mirrors. Flute and dance sticks.', unlock: 'Win a game',
     plate: { base: '#e9d3b0', vein: '#c9a679', rim: '#8e2447', ink: '#b51f56', ink2: '#1d7f7a', gold: '#dfe6ea' },
     tiles: [
       { name: 'Rani mirror', base: '#b81860', key: '#b81860', layers: [
@@ -133,7 +133,7 @@ export const THEMES: Theme[] = [
   },
   {
     id: 'kerala', name: 'Kerala Mural', place: 'Malabar coast',
-    blurb: 'Temple-wall ochres, leaf greens and lamp black.', unlock: 'Score 60 in one game',
+    blurb: 'Temple-wall ochres, leaf greens and lamp black. Reed pipe, drums and cymbals.', unlock: 'Score 60 in one game',
     plate: { base: '#c78c3a', vein: '#a86f28', rim: '#d9a648', ink: '#7a2413', ink2: '#3d5a24', gold: '#f2cf72' },
     tiles: [
       { name: 'Red ochre lotus', base: '#f0cf86', key: '#b0381a', layers: [

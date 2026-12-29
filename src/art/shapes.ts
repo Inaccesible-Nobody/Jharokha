@@ -17,7 +17,7 @@ export interface Layer {
 }
 type Ctx = CanvasRenderingContext2D
 
-function trace(g: Ctx, s: Shape, l: number, w: number) {
+export function trace(g: Ctx, s: Shape, l: number, w: number) {
   const h = l / 2, x = w / 2
   g.beginPath()
   switch (s) {

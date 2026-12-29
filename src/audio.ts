@@ -1,5 +1,6 @@
 // Every sound is synthesised here; the music is improvised live, so it never loops.
 import { prefs } from './prefs'
+import { MOODS, type Mood } from './ragas'
 
 let ctx: AudioContext | null = null
 let sfx: GainNode, music: GainNode, room: ConvolverNode
@@ -67,10 +68,7 @@ export function chime(step: number, delay = 0) {
 export function swish() { if (ctx) { const t = ctx.currentTime; hiss(t, 2.7, 0.3, 380, 1500, sfx, 0.6); hiss(t + 0.3, 2.2, 0.12, 2600, 4200, sfx, 0.8) } }
 export function fanfare() { [0, 2, 4, 7, 9].forEach((s, i) => chime(s, i * 0.16)) }
 
-// --- Ambience: tanpura drone, plucked strings and soft hand drums -----------
-const SA = 146.8
-const SCALE = [0, 2, 4, 6, 7, 9, 11] // a bright evening scale
-const hz = (deg: number) => SA * 2 * Math.pow(2, (SCALE[((deg % 7) + 7) % 7] + 12 * Math.floor(deg / 7)) / 12)
+// --- Music: each tile style has its own mood (see ragas.ts) -----------------
 const plucks = new Map<string, AudioBuffer>()
 
 function pluck(f: number, t: number, vol: number, bright: number, secs: number) {
@@ -93,23 +91,73 @@ function pluck(f: number, t: number, vol: number, bright: number, secs: number) 
   s.connect(g).connect(music); s.start(t)
 }
 
-let nextBar = 0, note = 4, bar = 0
+/** Sustained voices: a bowed fiddle, a breathy flute or a nasal reed. */
+function sing(kind: 'bow' | 'flute' | 'reed', f: number, from: number, t: number, dur: number, vol: number) {
+  const g = ctx!.createGain(), body = ctx!.createBiquadFilter(), o = ctx!.createOscillator()
+  const vib = ctx!.createOscillator(), depth = ctx!.createGain()
+  o.type = kind === 'flute' ? 'triangle' : 'sawtooth'
+  // Slide in from the previous note, as the hand would
+  o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(f, t + Math.min(0.09, dur * 0.4))
+  vib.frequency.value = 5.3 + Math.random(); depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(f * (kind === 'flute' ? 0.007 : 0.011), t + dur)
+  vib.connect(depth).connect(o.frequency)
+  body.type = kind === 'flute' ? 'lowpass' : 'bandpass'
+  body.frequency.value = kind === 'flute' ? f * 3 : kind === 'bow' ? 1250 : 1700; body.Q.value = kind === 'flute' ? 0.5 : 0.8
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.05)
+  g.gain.setValueAtTime(vol * 0.8, t + dur * 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08)
+  o.connect(body).connect(g).connect(music)
+  for (const x of [o, vib]) { x.start(t); x.stop(t + dur + 0.1) }
+  if (kind === 'flute') hiss(t, dur * 0.7, vol * 0.13, f * 2, f * 2.2, music, 3)
+}
+function hit(c: string, t: number, v: number, m: Mood) {
+  const low = m.lead === 'reed' ? 120 : 88
+  if (c === 'B') tone(low * 1.35, t, 0.42, 0.42 * v, music, 'sine', low * 0.72)
+  if (c === 'T') { tone(m.lead === 'reed' ? 430 : 330, t, 0.13, 0.15 * v, music, 'sine', 300); hiss(t, 0.035, 0.09 * v, 2100, 1000, music) }
+  if (c === 'K') { tone(1240, t, 0.045, 0.07 * v, music, 'triangle'); hiss(t, 0.02, 0.1 * v, 3200, 2600, music, 3) }
+  if (c === 'S') { tone(890, t, 0.06, 0.13 * v, music, 'triangle'); tone(1370, t, 0.04, 0.07 * v, music, 'triangle') }
+  if (c === 'C') [2630, 3410, 4720].forEach((f) => tone(f, t, 0.36, 0.022 * v, music))
+}
+
+interface Note { at: number; len: number; deg: number }
+let nextBar = 0, bar = 0, mood = '', phrase: Note[] = [], answer: Note[] = [], prev = 0
+
+function compose(m: Mood, start: number, home: boolean): Note[] {
+  const out: Note[] = [], n = m.scale.length
+  let deg = start
+  for (let at = 0; at < m.beats * 2;) {
+    const len = Math.random() < 0.32 ? 3 : Math.random() < 0.5 ? 2 : 1
+    if (Math.random() < m.density + (at % 4 === 0 ? 0.3 : 0)) {
+      deg += [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)]
+      deg = Math.max(-2, Math.min(n + 2, deg))
+      out.push({ at, len: Math.min(len, m.beats * 2 - at), deg })
+    }
+    at += len
+  }
+  if (home && out.length) out[out.length - 1] = { ...out[out.length - 1], deg: 0, len: m.beats * 2 - out[out.length - 1].at }
+  return out
+}
 function improvise() {
   if (!ctx || ctx.state !== 'running' || !prefs.get().music) { if (ctx) nextBar = Math.max(nextBar, ctx.currentTime + 0.2); return }
+  const id = MOODS[prefs.get().theme] ? prefs.get().theme : 'mughal', m = MOODS[id]
+  if (id !== mood) { mood = id; bar = 0; prev = 0 }
   if (nextBar > ctx.currentTime + 0.6) return
-  const t = Math.max(nextBar, ctx.currentTime + 0.05), beat = 0.42
-  ;[SA * 1.5, SA * 2, SA * 2, SA].forEach((f, i) => pluck(f, t + i * beat * 2, 0.16, 0.62, 4))
-  if (bar % 4 !== 3) for (let i = 0; i < 8; i++) {
-    if (Math.random() < (i % 2 ? 0.34 : 0.62)) {
-      note += Math.floor(Math.random() * 5) - 2
-      note = Math.max(-1, Math.min(11, note + (note > 8 ? -1 : note < 1 ? 1 : 0)))
-      pluck(hz(note), t + i * beat, 0.2 + Math.random() * 0.08, 0.78, 2.4)
+  const t = Math.max(nextBar, ctx.currentTime + 0.05), half = m.beat / 2, n = m.scale.length
+  const hz = (d: number) => m.sa * m.octave * Math.pow(2, (m.scale[((d % n) + n) % n] + 12 * Math.floor(d / n)) / 12)
+  // Tunes run A A B A over eight bars, then a fresh one begins.
+  const slot = bar % 8
+  if (slot === 0) { phrase = compose(m, Math.floor(Math.random() * 4), true); answer = compose(m, 4, false) }
+  const line = slot === 7 && m.lead === 'pluck' ? [] : slot === 4 || slot === 5 ? answer : phrase
+  m.drone.forEach((k, i) => pluck(m.sa * k, t + (i * m.beat * m.beats) / m.drone.length, 0.12, 0.62, 3.4))
+  if (bar > 0) for (const x of line) {
+    const at = t + x.at * half + (x.at % 2 ? m.swing * m.beat : 0), f = hz(x.deg), dur = x.len * half * 0.96, vol = 0.8 + Math.random() * 0.3
+    if (m.lead === 'pluck') pluck(f, at, 0.24 * vol, 0.78, 2.4)
+    else {
+      if (Math.random() < m.ornament && x.len > 1) { sing(m.lead, hz(x.deg + 1), prev || f, at, half * 0.28, 0.1); sing(m.lead, f, hz(x.deg + 1), at + half * 0.28, dur - half * 0.28, 0.12 * vol) }
+      else sing(m.lead, f, prev || f, at, dur, 0.12 * vol)
     }
+    prev = f
   }
-  if (bar > 1) [1, 0, 0.5, 0, 0.8, 0.4, 0.6, 0].forEach((v, i) => {
-    const at = t + i * beat
-    if (v && i % 4 === 0) tone(92, at, 0.5, 0.42 * v, music, 'sine', 68)
-    if (v && i % 4) { tone(330, at, 0.16, 0.16 * v, music, 'sine', 318); hiss(at, 0.04, 0.07 * v, 1800, 900, music) }
-  })
-  bar++; nextBar = t + beat * 8
+  if (bar > 1) m.drums.forEach((cell, b) => [...cell].forEach((c, i) => {
+    hit(c, t + (b + i / cell.length) * m.beat + Math.random() * 0.008, (b === 0 && i === 0 ? 1 : 0.7) * (0.8 + Math.random() * 0.3), m)
+  }))
+  bar++; nextBar = t + m.beat * m.beats
 }
