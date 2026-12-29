@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RoomView } from '../../server/rooms'
+import { projectUrl } from './address'
 import type { Move } from '../game/engine'
 
 const SEAT = 'jharokha:seat'
@@ -21,7 +22,7 @@ function listen(code: string, ping: () => void) {
   let stop = () => {}, dead = false
   if (url && key) void import('@supabase/supabase-js').then(({ createClient }) => {
     if (dead) return
-    const db = createClient(url, key, { auth: { persistSession: false } })
+    const db = createClient(projectUrl(url), key, { auth: { persistSession: false } })
     db.channel(`room:${code}`).on('broadcast', { event: 'changed' }, ping).subscribe()
     stop = () => void db.removeAllChannels()
   })
