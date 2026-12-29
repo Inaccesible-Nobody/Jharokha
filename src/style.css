@@ -191,9 +191,25 @@ h1, h2 { font-family: var(--display); font-weight: 400; line-height: 1.1; text-w
 .learn .bar .textlink { justify-self: start; }
 .lesson { justify-self: center; width: min(38rem, 100%); color: var(--ink); padding: 1.900rem 2rem; display: grid; gap: .35rem; align-content: center; filter: drop-shadow(0 6px 9px #1409); }
 .lesson h2 { color: var(--madder); font-size: 1.35rem; } .lesson p { line-height: 1.35; }
-.nudge { color: var(--madder); font-weight: 600; }
 .steps { display: flex; justify-content: flex-end; gap: .6rem; } .steps button { min-height: 44px; }
-.spot .market { filter: drop-shadow(0 0 16px #ffc04a88); }
+.lesson { min-height: 158px; }
+.lesson h2.again { animation: again .4s; } @keyframes again { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+.dots { grid-column: 2; justify-self: center; display: flex; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.dots li { width: 11px; height: 11px; rotate: 45deg; border-radius: 2px; background: #fff4; transition: .3s; } .dots .done { background: #d6a24a; } .dots .now { background: #ffe6a6; scale: 1.45; }
+/* Whatever is not part of this step falls into shade */
+.learn .dish, .learn .pickable, .learn .sun, .learn .wall, .learn .bench, .learn .rubble, .learn .bonuses, .learn .mine { transition: filter .35s, transform .16s; }
+.learn .pickable:not(.cue, .on), .focus-rows .sun, .focus-score .pickable, .focus-bonus .pickable { filter: brightness(.5) saturate(.7); }
+.learn .dish, .learn.focus-market .mine { filter: brightness(.62) saturate(.8); }
+.focus-rows .wall, .focus-rows .bonuses, .focus-rows .bench:not(.ok), .focus-score .benches, .focus-bonus .benches > .bench, .focus-bonus .rubble { filter: brightness(.6); }
+.cue { z-index: 3; animation: glow 1s infinite alternate ease-in-out; }
+@keyframes glow { from { filter: drop-shadow(0 0 3px #ffd36e); } to { filter: drop-shadow(0 0 13px #ffdf8c) brightness(1.12); } }
+.focus-bonus .bonuses { animation: glow 1s infinite alternate ease-in-out; }
+/* A bobbing brass arrow at the exact place to tap */
+.cue::before, .learn .bench.ok::after { content: ''; position: absolute; z-index: 4; width: 30px; height: 30px; background: linear-gradient(#fff0bd, #e8a93c); clip-path: polygon(33% 0, 67% 0, 67% 48%, 100% 48%, 50% 100%, 0 48%, 33% 48%); pointer-events: none; animation: bob .6s infinite alternate ease-in-out; }
+.cue::before { left: calc(50% - 15px); bottom: 88%; } .cue ~ .cue::before { content: none; }
+.learn .bench { position: relative; } .learn .bench.ok::after { left: calc(100% + 8px); top: calc(50% - 15px); rotate: 90deg; }
+@keyframes bob { to { transform: translateY(-9px); } }
+.learn .gain { animation: appear .5s both; } @keyframes appear { from { opacity: 0; scale: .4; } }
 
 /* ---------- landscape: plates ring the courtyard, boards on the right ---------- */
 @media (orientation: landscape) {
@@ -213,10 +229,14 @@ h1, h2 { font-family: var(--display); font-weight: 400; line-height: 1.1; text-w
   .ring .n5 .courtyard.busy .pickable, .ring .n5 .courtyard.busy > .sun { width: calc(var(--m) * .050); }
   .lesson { grid-area: 2 / 2; width: calc(var(--c) * 11.360 + 34px); }
 }
+@media (min-width: 700px) and (min-height: 561px) { .lesson h2 { font-size: 1.700rem; } .lesson p { font-size: 1.200rem; } }
 @media (orientation: landscape) and (max-height: 480px) {
   .game { gap: 4px 12px; --c: clamp(20px, min(3.700vw, 7.200dvh), 60px); } .bar { min-height: 36px; } .menubtn { height: 36px; }
   .mine { padding: 0 2px; border-width: 9px; border-image-width: 9px; } .mine > .who { margin-bottom: 2px; } .mine > .who .face { width: 24px; height: 24px; }
-  .rival .board { display: none; } .rival .who { margin: 0; } .sheet { padding: 1.700rem 2rem; gap: .4rem; } .lesson { padding: 1.500rem 1.800rem; } .lesson p { font-size: .92rem; line-height: 1.25; }
+  .rival .board { display: none; } .rival .who { margin: 0; } .sheet { padding: 1.700rem 2rem; gap: .4rem; } .lesson { padding: 1.500rem 1.800rem; } .lesson p { font-size: .92rem; line-height: 1.25; } .lesson { min-height: 104px; }
+  /* Compact card; its button moves up into the bar */
+  .learn { --c: clamp(20px, min(3.300vw, 6.500dvh), 60px); } .lesson { width: 344px; padding: .8rem 1.100rem; border-image-width: 11px; gap: .1rem; } .lesson h2 { font-size: 1.150rem; }
+  .steps { position: absolute; right: 0; bottom: calc(100% + 3px); } .steps button { min-height: 36px; padding-block: 0; }
 }
 
 /* ---------- roomy screens: every board at the same full size ---------- */
@@ -260,4 +280,4 @@ h1, h2 { font-family: var(--display); font-weight: 400; line-height: 1.1; text-w
 @media (orientation: portrait) and (min-height: 760px) {
   .p2 .rival { --c: min(2.500dvh, 5.600vw); } .p3 .rival { --c: min(1.900dvh, 3.400vw); }
 }
-@media (prefers-reduced-motion: reduce) { *, ::before { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; } .gain { animation: none; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; } .gain { animation: none; } }

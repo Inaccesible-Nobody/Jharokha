@@ -5,17 +5,19 @@ import { Sun, Tile } from './Board'
 export interface Pick { src: number; color: number }
 interface Props {
   plates: number[][]; center: number[]; lamp: boolean; names: string[]
+  /** Tutorial only: the one set to point at. */
+  cue?: Pick
   pick: Pick | null; canPick: boolean; onPick: (p: Pick) => void
 }
 /** The plates of tiles around the shared courtyard. */
-export function Market({ plates, center, lamp, names, pick, canPick, onPick }: Props) {
+export function Market({ plates, center, lamp, names, cue, pick, canPick, onPick }: Props) {
   const group = (src: number, tiles: number[]) => tiles.map((k, i) => {
     const on = pick?.src === src && pick.color === k
     const n = tiles.filter((x) => x === k).length
     return <button key={i} type="button" data-src={src} data-color={k} disabled={!canPick} aria-pressed={on}
       aria-label={`${n} ${names[k]} from ${src === COURTYARD ? 'the courtyard' : `plate ${src + 1}`}`}
       tabIndex={tiles.indexOf(k) === i ? 0 : -1}
-      className={`pickable ${on ? 'on' : ''}`} onClick={() => onPick({ src, color: k })}><Tile k={k} /></button>
+      className={`pickable ${on ? 'on' : ''} ${cue?.src === src && cue.color === k ? 'cue' : ''}`} onClick={() => onPick({ src, color: k })}><Tile k={k} /></button>
   })
   // Rows the courtyard strip needs on upright screens, so the plates can make room.
   const loose = center.length + (lamp ? 1 : 0)
