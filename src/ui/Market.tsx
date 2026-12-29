@@ -1,0 +1,36 @@
+import type { CSSProperties } from 'react'
+import { COURTYARD } from '../game/engine'
+import { Lamp, Tile } from './Board'
+
+export interface Pick { src: number; color: number }
+interface Props {
+  plates: number[][]; center: number[]; lamp: boolean; names: string[]
+  pick: Pick | null; canPick: boolean; onPick: (p: Pick) => void
+}
+/** The plates of tiles around the shared courtyard. */
+export function Market({ plates, center, lamp, names, pick, canPick, onPick }: Props) {
+  const group = (src: number, tiles: number[]) => tiles.map((k, i) => {
+    const on = pick?.src === src && pick.color === k
+    const n = tiles.filter((x) => x === k).length
+    return <button key={i} type="button" data-src={src} data-color={k} disabled={!canPick} aria-pressed={on}
+      aria-label={`${n} ${names[k]} from ${src === COURTYARD ? 'the courtyard' : `plate ${src + 1}`}`}
+      tabIndex={tiles.indexOf(k) === i ? 0 : -1}
+      className={`pickable ${on ? 'on' : ''}`} onClick={() => onPick({ src, color: k })}><Tile k={k} /></button>
+  })
+  return (
+    <div className={`market n${plates.length}`} style={{ '--n': plates.length } as CSSProperties}>
+      {plates.map((tiles, i) => {
+        const t = (i / plates.length) * Math.PI * 2 - Math.PI / 2
+        return <div key={i} className={`plate ${tiles.length ? '' : 'bare'}`} style={{ '--cx': Math.cos(t).toFixed(4), '--cy': Math.sin(t).toFixed(4) } as CSSProperties}>
+          <span className="dish" style={{ backgroundImage: `var(--plate-${i % 3})`, transform: `rotate(${i * 47}deg)` }} />
+          <div className="four">{group(i, tiles)}</div>
+        </div>
+      })}
+      <div className={`courtyard ${center.length > 12 ? 'busy' : ''}`} data-courtyard>
+        {lamp && <Lamp />}
+        {group(COURTYARD, center)}
+        {!center.length && !lamp && <span className="quiet">Courtyard</span>}
+      </div>
+    </div>
+  )
+}
